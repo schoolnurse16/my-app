@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#5e7a6b" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>生活紀錄手帳</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --primary: #5e7a6b;
+      --primary-light: #e6eee9;
+      --accent: #c98a6b;
+      --text: #2f3330;
+      --muted: #757b76;
+      --border: #e5dfd5;
+      --radius: 18px;
+      --shadow: 0 8px 24px rgba(47, 51, 48, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 48px;
+    }
+
+    header {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-edit.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card.editing {
+      outline: 2px dashed var(--accent);
+      outline-offset: 2px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* 獨立分頁模式 */
+    body.page-mode main {
+      grid-template-columns: 1fr;
+    }
+
+    body.page-mode main .card {
+      display: none;
+    }
+
+    body.page-mode main .card.active-page {
+      display: flex;
+    }
+
+    #backOverviewBtn {
+      display: none;
+    }
+
+    body.page-mode #backOverviewBtn {
+      display: inline-block;
+    }
+
+    /* 圖片上傳區 */
+    .photo-box {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #efeae2;
+      border: 2px dashed #d3c9ba;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .photo-box.has-img {
+      border-style: solid;
+      border-color: var(--border);
+    }
+
+    .photo-box.has-img img { display: block; }
+    .photo-box.has-img .photo-hint { display: none; }
+
+    .photo-overlay {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(47, 51, 48, 0.72);
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* 版面編輯控制項 */
+    .edit-controls {
+      display: none;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    body.edit-mode .edit-controls {
+      display: flex;
+    }
+
+    .edit-controls button {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* 表單 */
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #faf9f7;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .list-item {
+      background: #faf8f5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .list-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .del-btn {
+      background: transparent;
+      color: #b5655d;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      float: right;
+    }
+
+    /* 目錄按鈕 */
+    .toc-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toc-links button {
+      background: #faf8f5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toc-links button:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .theme-dot-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: 4px;
+    }
+
+    .theme-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--border);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .hidden-card { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 contenteditable="false" id="appTitle">生活紀錄手帳</h1>
+    <div class="toolbar">
+      <div class="theme-dot-group" title="切換配色">
+        <button class="theme-dot" style="background:#5e7a6b" onclick="setTheme('#5e7a6b','#e6eee9','#f6f3ee')" title="鼠尾草綠"></button>
+        <button class="theme-dot" style="background:#6d7b8d" onclick="setTheme('#6d7b8d','#e9edf2','#f4f6f8')" title="霧藍灰"></button>
+        <button class="theme-dot" style="background:#a37c66" onclick="setTheme('#a37c66','#f3eae4','#f8f4f0')" title="暖奶茶"></button>
+      </div>
+      <button class="btn-outline" id="backOverviewBtn" onclick="showOverview()">返回總覽</button>
+      <button class="btn-outline btn-edit" id="toggleEditBtn" onclick="toggleEditMode()">編輯版面</button>
+      <button class="btn-outline" onclick="restoreAllCards()" id="restoreBtn" style="display:none;">顯示全部區塊</button>
+      <button class="btn-outline" onclick="exportBackup()">匯出備份</button>
+      <button class="btn-outline" onclick="document.getElementById('importInput').click()">匯入還原</button>
+      <input type="file" id="importInput" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </header>
+
+  <main id="board">
+    <!-- 主畫面圖片區 -->
+    <section class="card" id="card-cover" data-name="主畫面">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">主畫面</h2>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-cover', -1)">← 前移</button>
+          <button onclick="moveCard('card-cover', 1)">後移 →</button>
+          <button onclick="hideCard('card-cover')">隱藏</button>
+        </div>
+      </div>
+      <div class="photo-box" id="photoBox" onclick="document.getElementById('photoInput').click()">
+        <img id="coverImg" alt="封面圖片" />
+        <div class="photo-hint">點擊上傳圖片<br><small>（例如你的毛孩或喜歡的照片）</small></div>
+        <span class="photo-overlay">更換圖片</span>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
+      <p style="margin:0; font-size:0.9rem; color:var(--muted);" id="coverNote" contenteditable="false">
+        記錄日常的身體數值、花費、突發靈感與喜歡的好句子。
+      </p>
+    </section>
+
+    <!-- 目錄區 -->
+    <section class="card" id="card-toc" data-name="目錄">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">目錄</h2>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-toc', -1)">← 前移</button>
+          <button onclick="moveCard('card-toc', 1)">後移 →</button>
+          <button onclick="hideCard('card-toc')">隱藏</button>
+        </div>
+      </div>
+      <div class="toc-links">
+        <button type="button" onclick="openPage('card-health')">健康紀錄</button>
+        <button type="button" onclick="openPage('card-finance')">經濟支出</button>
+        <button type="button" onclick="openPage('card-idea')">靈感隨手記</button>
+        <button type="button" onclick="openPage('card-quote')">精彩摘錄</button>
+      </div>
+      <p style="margin:0; font-size:0.82rem; color:var(--muted);">
+        點選目錄會切換成獨立畫面；資料保存在當前裝置，跨裝置請使用「匯出備份／匯入還原」。
+      </p>
+    </section>
+
+    <!-- 健康紀錄 -->
+    <section class="card" id="card-health" data-name="健康">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">健康紀錄</h2>
+        <span class="badge">紀錄</span>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-health', -1)">← 前移</button>
+          <button onclick="moveCard('card-health', 1)">後移 →</button>
+          <button onclick="hideCard('card-health')">隱藏</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <input type="date" id="hDate" />
+        <select id="hItem">
+          <option value="體重">體重</option>
+          <option value="血壓">血壓</option>
+          <option value="血糖">血糖</option>
+        </select>
+        <input type="text" id="hValue" placeholder="數值" />
+      </div>
+      <button class="btn-primary" onclick="addHealth()">新增健康紀錄</button>
+      <table>
+        <thead>
+          <tr><th>日期</th><th>項目</th><th>數值</th><th></th></tr>
+        </thead>
+        <tbody id="healthList"></tbody>
+      </table>
+    </section>
+
+    <!-- 經濟紀錄 -->
+    <section class="card" id="card-finance" data-name="經濟">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">經濟支出</h2>
+        <span class="badge">紀錄</span>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-finance', -1)">← 前移</button>
+          <button onclick="moveCard('card-finance', 1)">後移 →</button>
+          <button onclick="hideCard('card-finance')">隱藏</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <input type="date" id="fDate" />
+        <input type="text" id="fItem" placeholder="支出項目" />
+        <input type="number" id="fAmount" placeholder="金額" />
+      </div>
+      <button class="btn-primary" onclick="addFinance()">新增支出</button>
+      <table>
+        <thead>
+          <tr><th>日期</th><th>支出</th><th>金額</th><th></th></tr>
+        </thead>
+        <tbody id="financeList"></tbody>
+      </table>
+    </section>
+
+    <!-- 靈感隨手記 -->
+    <section class="card" id="card-idea" data-name="靈感">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">靈感隨手記</h2>
+        <span class="badge">隨手記</span>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-idea', -1)">← 前移</button>
+          <button onclick="moveCard('card-idea', 1)">後移 →</button>
+          <button onclick="hideCard('card-idea')">隱藏</button>
+        </div>
+      </div>
+      <div class="form-stack">
+        <div class="form-row">
+          <input type="date" id="iDate" />
+          <input type="text" id="iPlace" placeholder="地點" />
+          <input type="text" id="iPeople" placeholder="人物" />
+        </div>
+        <textarea id="iText" placeholder="寫下當下的想法或畫面..."></textarea>
+        <button class="btn-primary" onclick="addIdea()">新增靈感</button>
+      </div>
+      <div id="ideaList" class="form-stack"></div>
+    </section>
+
+    <!-- 精彩摘錄 -->
+    <section class="card" id="card-quote" data-name="精彩摘錄">
+      <div class="card-header">
+        <h2 class="card-title" contenteditable="false">精彩摘錄</h2>
+        <span class="badge">隨手記</span>
+        <div class="edit-controls">
+          <button onclick="moveCard('card-quote', -1)">← 前移</button>
+          <button onclick="moveCard('card-quote', 1)">後移 →</button>
+          <button onclick="hideCard('card-quote')">隱藏</button>
+        </div>
+      </div>
+      <div class="form-stack">
+        <input type="text" id="qSource" placeholder="書名或劇名" />
+        <textarea id="qText" placeholder="摘錄文字..."></textarea>
+        <button class="btn-primary" onclick="addQuote()">新增摘錄</button>
+      </div>
+      <div id="quoteList" class="form-stack"></div>
+    </section>
+  </main>
+
+  <script>
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('hDate').value = today;
+    document.getElementById('fDate').value = today;
+    document.getElementById('iDate').value = today;
+
+    const state = JSON.parse(localStorage.getItem('lifeAppData') || '{}');
+    if (!state.health) state.health = [];
+    if (!state.finance) state.finance = [];
+    if (!state.ideas) state.ideas = [];
+    if (!state.quotes) state.quotes = [];
+
+    function save() {
+      localStorage.setItem('lifeAppData', JSON.stringify(state));
+    }
+
+    // 圖片上傳與保存
+    if (state.coverImage) {
+      document.getElementById('coverImg').src = state.coverImage;
+      document.getElementById('photoBox').classList.add('has-img');
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        state.coverImage = evt.target.result;
+        document.getElementById('coverImg').src = state.coverImage;
+        document.getElementById('photoBox').classList.add('has-img');
+        save();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 主題配色
+    function setTheme(primary, primaryLight, bg) {
+      document.documentElement.style.setProperty('--primary', primary);
+      document.documentElement.style.setProperty('--primary-light', primaryLight);
+      document.documentElement.style.setProperty('--bg', bg);
+      state.theme = { primary, primaryLight, bg };
+      save();
+    }
+    if (state.theme) {
+      setTheme(state.theme.primary, state.theme.primaryLight, state.theme.bg);
+    }
+
+    // 獨立分頁切換
+    function openPage(cardId) {
+      document.body.classList.add('page-mode');
+      document.querySelectorAll('#board .card').forEach(c => c.classList.remove('active-page'));
+      const target = document.getElementById(cardId);
+      if (target) {
+        target.classList.remove('hidden-card');
+        target.classList.add('active-page');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showOverview() {
+      document.body.classList.remove('page-mode');
+      document.querySelectorAll('#board .card').forEach(c => c.classList.remove('active-page'));
+      loadLayout();
+    }
+
+    // 編輯版面模式
+    let isEditing = false;
+    function toggleEditMode() {
+      isEditing = !isEditing;
+      document.body.classList.toggle('edit-mode', isEditing);
+      const btn = document.getElementById('toggleEditBtn');
+      btn.classList.toggle('active', isEditing);
+      btn.textContent = isEditing ? '完成編輯' : '編輯版面';
+
+      document.querySelectorAll('.card').forEach(c => c.classList.toggle('editing', isEditing));
+      document.querySelectorAll('.card-title, #appTitle, #coverNote').forEach(el => {
+        el.contentEditable = isEditing ? 'true' : 'false';
+      });
+
+      if (!isEditing) {
+        saveLayout();
+      }
+    }
+
+    function moveCard(id, dir) {
+      const board = document.getElementById('board');
+      const el = document.getElementById(id);
+      if (dir === -1 && el.previousElementSibling) {
+        board.insertBefore(el, el.previousElementSibling);
+      } else if (dir === 1 && el.nextElementSibling) {
+        board.insertBefore(el.nextElementSibling, el);
+      }
+      saveLayout();
+    }
+
+    function hideCard(id) {
+      document.getElementById(id).classList.add('hidden-card');
+      document.getElementById('restoreBtn').style.display = 'inline-block';
+      saveLayout();
+    }
+
+    function restoreAllCards() {
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('hidden-card'));
+      document.getElementById('restoreBtn').style.display = 'none';
+      saveLayout();
+    }
+
+    function saveLayout() {
+      state.order = Array.from(document.querySelectorAll('#board .card')).map(c => c.id);
+      state.hidden = Array.from(document.querySelectorAll('#board .card.hidden-card')).map(c => c.id);
+      state.title = document.getElementById('appTitle').textContent;
+      state.coverNote = document.getElementById('coverNote').textContent;
+      state.cardTitles = {};
+      document.querySelectorAll('#board .card').forEach(c => {
+        state.cardTitles[c.id] = c.querySelector('.card-title').textContent;
+      });
+      save();
+    }
+
+    function loadLayout() {
+      if (state.title) document.getElementById('appTitle').textContent = state.title;
+      if (state.coverNote) document.getElementById('coverNote').textContent = state.coverNote;
+      const board = document.getElementById('board');
+      if (state.order) {
+        state.order.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) board.appendChild(el);
+        });
+      }
+      document.querySelectorAll('#board .card').forEach(c => c.classList.remove('hidden-card'));
+      if (state.hidden && state.hidden.length > 0) {
+        state.hidden.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden-card');
+        });
+        document.getElementById('restoreBtn').style.display = 'inline-block';
+      } else {
+        document.getElementById('restoreBtn').style.display = 'none';
+      }
+      if (state.cardTitles) {
+        Object.keys(state.cardTitles).forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.querySelector('.card-title').textContent = state.cardTitles[id];
+        });
+      }
+    }
+
+    // 渲染與新增資料
+    function renderAll() {
+      document.getElementById('healthList').innerHTML = state.health.map((x, i) =>
+        `<tr><td>${x.date}</td><td>${x.item}</td><td>${x.value}</td><td><button class="del-btn" onclick="delItem('health',${i})">✕</button></td></tr>`
+      ).join('');
+
+      document.getElementById('financeList').innerHTML = state.finance.map((x, i) =>
+        `<tr><td>${x.date}</td><td>${x.item}</td><td>$${x.amount}</td><td><button class="del-btn" onclick="delItem('finance',${i})">✕</button></td></tr>`
+      ).join('');
+
+      document.getElementById('ideaList').innerHTML = state.ideas.map((x, i) =>
+        `<div class="list-item"><button class="del-btn" onclick="delItem('ideas',${i})">✕</button><div class="list-meta">${x.date} · ${x.place || '未填地點'} · ${x.people || '未填人物'}</div><div>${x.text}</div></div>`
+      ).join('');
+
+      document.getElementById('quoteList').innerHTML = state.quotes.map((x, i) =>
+        `<div class="list-item"><button class="del-btn" onclick="delItem('quotes',${i})">✕</button><div class="list-meta">《${x.source || '未填出處'}》</div><div>${x.text}</div></div>`
+      ).join('');
+    }
+
+    function delItem(key, idx) {
+      state[key].splice(idx, 1);
+      save();
+      renderAll();
+    }
+
+    function addHealth() {
+      const date = document.getElementById('hDate').value;
+      const item = document.getElementById('hItem').value;
+      const value = document.getElementById('hValue').value.trim();
+      if (!value) return;
+      state.health.unshift({ date, item, value });
+      document.getElementById('hValue').value = '';
+      save();
+      renderAll();
+    }
+
+    function addFinance() {
+      const date = document.getElementById('fDate').value;
+      const item = document.getElementById('fItem').value.trim();
+      const amount = document.getElementById('fAmount').value.trim();
+      if (!item || !amount) return;
+      state.finance.unshift({ date, item, amount });
+      document.getElementById('fItem').value = '';
+      document.getElementById('fAmount').value = '';
+      save();
+      renderAll();
+    }
+
+    function addIdea() {
+      const date = document.getElementById('iDate').value;
+      const place = document.getElementById('iPlace').value.trim();
+      const people = document.getElementById('iPeople').value.trim();
+      const text = document.getElementById('iText').value.trim();
+      if (!text) return;
+      state.ideas.unshift({ date, place, people, text });
+      document.getElementById('iPlace').value = '';
+      document.getElementById('iPeople').value = '';
+      document.getElementById('iText').value = '';
+      save();
+      renderAll();
+    }
+
+    function addQuote() {
+      const source = document.getElementById('qSource').value.trim();
+      const text = document.getElementById('qText').value.trim();
+      if (!text) return;
+      state.quotes.unshift({ source, text });
+      document.getElementById('qSource').value = '';
+      document.getElementById('qText').value = '';
+      save();
+      renderAll();
+    }
+
+    // 匯出與匯入備份
+    function exportBackup() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `生活紀錄備份_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (typeof imported !== 'object' || imported === null) throw new Error();
+          localStorage.setItem('lifeAppData', JSON.stringify(imported));
+          location.reload();
+        } catch (err) {
+          alert('檔案格式不正確，請選擇原本匯出的 .json 備份檔。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    loadLayout();
+    renderAll();
+
+    // 註冊 Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
