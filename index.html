@@ -423,7 +423,7 @@
       </div>
       <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
       <p style="margin:0; font-size:0.9rem; color:var(--muted);" id="coverNote" contenteditable="false">
-        記錄日常的身體數值、花費、突發靈感與喜歡的好句子。
+        記錄日常的身體數值、花費並備忘和摘錄。
       </p>
     </section>
 
@@ -441,7 +441,7 @@
         <button type="button" onclick="openPage('card-health')">健康紀錄</button>
         <button type="button" onclick="openPage('card-finance')">經濟支出</button>
         <button type="button" onclick="openPage('card-idea')">隨手記</button>
-        <button type="button" onclick="openPage('card-quote')">精彩摘錄</button>
+        <button type="button" onclick="openPage('card-quote')">佳句摘錄</button>
       </div>
       <p style="margin:0; font-size:0.82rem; color:var(--muted);">
         點選目錄會切換成獨立畫面；資料保存在當前裝置，跨裝置請使用「匯出備份／匯入還原」。
@@ -545,9 +545,9 @@
     </section>
 
     <!-- 精彩摘錄 -->
-    <section class="card" id="card-quote" data-name="精彩摘錄">
+    <section class="card" id="card-quote" data-name="佳句摘錄">
       <div class="card-header">
-        <h2 class="card-title" contenteditable="false">精彩摘錄</h2>
+        <h2 class="card-title" contenteditable="false">佳句摘錄</h2>
         <span class="badge">隨手記</span>
         <div class="edit-controls">
           <button onclick="moveCard('card-quote', -1)">← 前移</button>
