@@ -544,7 +544,7 @@
       <div id="ideaList" class="form-stack"></div>
     </section>
 
-    <!-- 精彩摘錄 -->
+    <!-- 佳句摘錄 -->
     <section class="card" id="card-quote" data-name="佳句摘錄">
       <div class="card-header">
         <h2 class="card-title" contenteditable="false">佳句摘錄</h2>
@@ -863,7 +863,7 @@
           ).join('');
     }
 
-    // 精彩摘錄與關鍵字搜尋
+    // 佳句摘錄與關鍵字搜尋
     function renderQuotes() {
       const kw = (document.getElementById('quoteSearch').value || '').trim().toLowerCase();
       const filtered = state.quotes
@@ -871,7 +871,7 @@
         .filter(x => !kw || `${x.source} ${x.text}`.toLowerCase().includes(kw));
 
       document.getElementById('quoteList').innerHTML = filtered.length === 0
-        ? `<div class="chart-empty">${kw ? '找不到符合的摘錄' : '尚無精彩摘錄'}</div>`
+        ? `<div class="chart-empty">${kw ? '找不到符合的摘錄' : '尚無佳句摘錄'}</div>`
         : filtered.map(x =>
             `<div class="list-item"><button class="del-btn" onclick="delItem('quotes',${x.idx})">✕</button><div class="list-meta">《${x.source || '未填出處'}》</div><div>${x.text}</div></div>`
           ).join('');
