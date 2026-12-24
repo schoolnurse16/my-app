@@ -137,25 +137,11 @@
     }
 
     /* 獨立分頁模式 */
-    body.page-mode main {
-      grid-template-columns: 1fr;
-    }
-
-    body.page-mode main .card {
-      display: none;
-    }
-
-    body.page-mode main .card.active-page {
-      display: flex;
-    }
-
-    #backOverviewBtn {
-      display: none;
-    }
-
-    body.page-mode #backOverviewBtn {
-      display: inline-block;
-    }
+    body.page-mode main { grid-template-columns: 1fr; }
+    body.page-mode main .card { display: none; }
+    body.page-mode main .card.active-page { display: flex; }
+    #backOverviewBtn { display: none; }
+    body.page-mode #backOverviewBtn { display: inline-block; }
 
     /* 圖片上傳區 */
     .photo-box {
@@ -171,6 +157,9 @@
       justify-content: center;
       text-align: center;
       color: var(--muted);
+    }
+
+    body.edit-mode .photo-box {
       cursor: pointer;
     }
 
@@ -190,14 +179,19 @@
     .photo-box.has-img .photo-hint { display: none; }
 
     .photo-overlay {
+      display: none;
       position: absolute;
       bottom: 10px;
       right: 10px;
-      background: rgba(47, 51, 48, 0.72);
+      background: rgba(47, 51, 48, 0.76);
       color: #fff;
       font-size: 0.8rem;
       padding: 5px 12px;
       border-radius: 999px;
+    }
+
+    body.edit-mode .photo-overlay {
+      display: inline-block;
     }
 
     /* 版面編輯控制項 */
@@ -207,9 +201,7 @@
       font-size: 0.8rem;
     }
 
-    body.edit-mode .edit-controls {
-      display: flex;
-    }
+    body.edit-mode .edit-controls { display: flex; }
 
     .edit-controls button {
       padding: 4px 10px;
@@ -245,6 +237,72 @@
     textarea {
       resize: vertical;
       min-height: 76px;
+    }
+
+    /* 分頁標籤 (Tabs) */
+    .tab-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      border-radius: 999px;
+      background: #f2efe9;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 圖表與統計區 */
+    .chart-box {
+      background: #faf8f5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .chart-empty {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px 8px;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      justify-content: flex-end;
+    }
+
+    .summary-box {
+      background: var(--primary-light);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    .group-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.88rem;
     }
 
     table {
@@ -287,7 +345,6 @@
       float: right;
     }
 
-    /* 目錄按鈕 */
     .toc-links {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -359,9 +416,9 @@
           <button onclick="hideCard('card-cover')">隱藏</button>
         </div>
       </div>
-      <div class="photo-box" id="photoBox" onclick="document.getElementById('photoInput').click()">
+      <div class="photo-box" id="photoBox" onclick="triggerPhotoSelect()">
         <img id="coverImg" alt="封面圖片" />
-        <div class="photo-hint">點擊上傳圖片<br><small>（例如你的毛孩或喜歡的照片）</small></div>
+        <div class="photo-hint">請按上方「編輯版面」後點擊上傳圖片</div>
         <span class="photo-overlay">更換圖片</span>
       </div>
       <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
@@ -383,7 +440,7 @@
       <div class="toc-links">
         <button type="button" onclick="openPage('card-health')">健康紀錄</button>
         <button type="button" onclick="openPage('card-finance')">經濟支出</button>
-        <button type="button" onclick="openPage('card-idea')">靈感隨手記</button>
+        <button type="button" onclick="openPage('card-idea')">隨手記</button>
         <button type="button" onclick="openPage('card-quote')">精彩摘錄</button>
       </div>
       <p style="margin:0; font-size:0.82rem; color:var(--muted);">
@@ -409,9 +466,18 @@
           <option value="血壓">血壓</option>
           <option value="血糖">血糖</option>
         </select>
-        <input type="text" id="hValue" placeholder="數值" />
+        <input type="text" id="hValue" placeholder="如 58.5 或 120/80" />
       </div>
       <button class="btn-primary" onclick="addHealth()">新增健康紀錄</button>
+
+      <div class="tab-group" id="healthTabs">
+        <button type="button" class="tab-btn active" onclick="setHealthTab('體重', this)">體重</button>
+        <button type="button" class="tab-btn" onclick="setHealthTab('血壓', this)">血壓</button>
+        <button type="button" class="tab-btn" onclick="setHealthTab('血糖', this)">血糖</button>
+      </div>
+
+      <div class="chart-box" id="healthChartBox"></div>
+
       <table>
         <thead>
           <tr><th>日期</th><th>項目</th><th>數值</th><th></th></tr>
@@ -420,7 +486,7 @@
       </table>
     </section>
 
-    <!-- 經濟紀錄 -->
+    <!-- 經濟支出 -->
     <section class="card" id="card-finance" data-name="經濟">
       <div class="card-header">
         <h2 class="card-title" contenteditable="false">經濟支出</h2>
@@ -437,6 +503,15 @@
         <input type="number" id="fAmount" placeholder="金額" />
       </div>
       <button class="btn-primary" onclick="addFinance()">新增支出</button>
+
+      <div class="tab-group" id="financeTabs">
+        <button type="button" class="tab-btn active" onclick="setFinanceMode('all', this)">全部</button>
+        <button type="button" class="tab-btn" onclick="setFinanceMode('week', this)">依週統計</button>
+        <button type="button" class="tab-btn" onclick="setFinanceMode('month', this)">依月統計</button>
+      </div>
+
+      <div id="financeSummaryArea"></div>
+
       <table>
         <thead>
           <tr><th>日期</th><th>支出</th><th>金額</th><th></th></tr>
@@ -445,10 +520,10 @@
       </table>
     </section>
 
-    <!-- 靈感隨手記 -->
-    <section class="card" id="card-idea" data-name="靈感">
+    <!-- 隨手記 -->
+    <section class="card" id="card-idea" data-name="隨手記">
       <div class="card-header">
-        <h2 class="card-title" contenteditable="false">靈感隨手記</h2>
+        <h2 class="card-title" contenteditable="false">隨手記</h2>
         <span class="badge">隨手記</span>
         <div class="edit-controls">
           <button onclick="moveCard('card-idea', -1)">← 前移</button>
@@ -463,8 +538,9 @@
           <input type="text" id="iPeople" placeholder="人物" />
         </div>
         <textarea id="iText" placeholder="寫下當下的想法或畫面..."></textarea>
-        <button class="btn-primary" onclick="addIdea()">新增靈感</button>
+        <button class="btn-primary" onclick="addIdea()">新增隨手記</button>
       </div>
+      <input type="search" id="ideaSearch" placeholder="搜尋隨手記（關鍵字、日期、地點、人物）..." oninput="renderIdeas()" />
       <div id="ideaList" class="form-stack"></div>
     </section>
 
@@ -484,6 +560,7 @@
         <textarea id="qText" placeholder="摘錄文字..."></textarea>
         <button class="btn-primary" onclick="addQuote()">新增摘錄</button>
       </div>
+      <input type="search" id="quoteSearch" placeholder="搜尋摘錄（書名、劇名或文字關鍵字）..." oninput="renderQuotes()" />
       <div id="quoteList" class="form-stack"></div>
     </section>
   </main>
@@ -500,14 +577,22 @@
     if (!state.ideas) state.ideas = [];
     if (!state.quotes) state.quotes = [];
 
+    let currentHealthTab = '體重';
+    let currentFinanceMode = 'all';
+
     function save() {
       localStorage.setItem('lifeAppData', JSON.stringify(state));
     }
 
-    // 圖片上傳與保存
+    // 圖片上傳與保存（僅在編輯版面模式下可點選更換）
     if (state.coverImage) {
       document.getElementById('coverImg').src = state.coverImage;
       document.getElementById('photoBox').classList.add('has-img');
+    }
+
+    function triggerPhotoSelect() {
+      if (!isEditing) return;
+      document.getElementById('photoInput').click();
     }
 
     function handleImageUpload(e) {
@@ -530,6 +615,7 @@
       document.documentElement.style.setProperty('--bg', bg);
       state.theme = { primary, primaryLight, bg };
       save();
+      renderHealth();
     }
     if (state.theme) {
       setTheme(state.theme.primary, state.theme.primaryLight, state.theme.bg);
@@ -567,9 +653,7 @@
         el.contentEditable = isEditing ? 'true' : 'false';
       });
 
-      if (!isEditing) {
-        saveLayout();
-      }
+      if (!isEditing) saveLayout();
     }
 
     function moveCard(id, dir) {
@@ -635,23 +719,169 @@
       }
     }
 
-    // 渲染與新增資料
-    function renderAll() {
-      document.getElementById('healthList').innerHTML = state.health.map((x, i) =>
-        `<tr><td>${x.date}</td><td>${x.item}</td><td>${x.value}</td><td><button class="del-btn" onclick="delItem('health',${i})">✕</button></td></tr>`
+    // 健康紀錄與曲線圖
+    function setHealthTab(tab, btn) {
+      currentHealthTab = tab;
+      document.querySelectorAll('#healthTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderHealth();
+    }
+
+    function renderHealth() {
+      const items = state.health
+        .map((x, idx) => ({ ...x, idx }))
+        .filter(x => x.item === currentHealthTab);
+
+      document.getElementById('healthList').innerHTML = items.map(x =>
+        `<tr><td>${x.date}</td><td>${x.item}</td><td>${x.value}</td><td><button class="del-btn" onclick="delItem('health',${x.idx})">✕</button></td></tr>`
       ).join('');
+
+      drawHealthChart(items);
+    }
+
+    function drawHealthChart(items) {
+      const box = document.getElementById('healthChartBox');
+      const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+      const isBP = currentHealthTab === '血壓';
+
+      let pts1 = [], pts2 = [];
+      sorted.forEach(x => {
+        if (isBP) {
+          const m = String(x.value).match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+          if (m) {
+            pts1.push({ date: x.date, v: parseFloat(m[1]) });
+            pts2.push({ date: x.date, v: parseFloat(m[2]) });
+          } else {
+            const num = parseFloat(x.value);
+            if (!isNaN(num)) pts1.push({ date: x.date, v: num });
+          }
+        } else {
+          const num = parseFloat(x.value);
+          if (!isNaN(num)) pts1.push({ date: x.date, v: num });
+        }
+      });
+
+      if (pts1.length === 0) {
+        box.innerHTML = `<div class="chart-empty">尚無可繪製的「${currentHealthTab}」數值紀錄</div>`;
+        return;
+      }
+
+      const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#5e7a6b';
+      const allVals = pts1.concat(pts2).map(p => p.v);
+      let minV = Math.min(...allVals);
+      let maxV = Math.max(...allVals);
+      if (minV === maxV) { minV -= 5; maxV += 5; }
+      const padV = (maxV - minV) * 0.15;
+      minV -= padV; maxV += padV;
+
+      const W = 320, H = 140, P = 24;
+      const xAt = (i, total) => total === 1 ? W / 2 : P + (i / (total - 1)) * (W - P * 2);
+      const yAt = (v) => H - P - ((v - minV) / (maxV - minV)) * (H - P * 2);
+
+      const toPoly = (arr) => arr.map((p, i) => `${xAt(i, arr.length).toFixed(1)},${yAt(p.v).toFixed(1)}`).join(' ');
+      const circles = (arr, color) => arr.map((p, i) => {
+        const cx = xAt(i, arr.length).toFixed(1);
+        const cy = yAt(p.v).toFixed(1);
+        return `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${color}" /><text x="${cx}" y="${(yAt(p.v) - 7).toFixed(1)}" font-size="9" text-anchor="middle" fill="#444">${p.v}</text>`;
+      }).join('');
+
+      const legend = isBP
+        ? `<div class="chart-legend"><span style="color:${primaryColor}">● 收縮壓</span><span style="color:#c98a6b">● 舒張壓</span></div>`
+        : `<div class="chart-legend"><span style="color:${primaryColor}">● ${currentHealthTab}</span></div>`;
+
+      const labels = pts1.length === 1
+        ? `<text x="${W/2}" y="${H-6}" font-size="9" text-anchor="middle" fill="#757b76">${pts1[0].date.slice(5)}</text>`
+        : `<text x="${P}" y="${H-6}" font-size="9" text-anchor="start" fill="#757b76">${pts1[0].date.slice(5)}</text>
+           <text x="${W-P}" y="${H-6}" font-size="9" text-anchor="end" fill="#757b76">${pts1[pts1.length-1].date.slice(5)}</text>`;
+
+      box.innerHTML = `${legend}
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+          <line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="#e5dfd5" stroke-width="1" />
+          ${pts1.length > 1 ? `<polyline fill="none" stroke="${primaryColor}" stroke-width="2" points="${toPoly(pts1)}" />` : ''}
+          ${pts2.length > 1 ? `<polyline fill="none" stroke="#c98a6b" stroke-width="2" points="${toPoly(pts2)}" />` : ''}
+          ${circles(pts1, primaryColor)}
+          ${pts2.length > 0 ? circles(pts2, '#c98a6b') : ''}
+          ${labels}
+        </svg>`;
+    }
+
+    // 經濟支出與週／月統計
+    function setFinanceMode(mode, btn) {
+      currentFinanceMode = mode;
+      document.querySelectorAll('#financeTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderFinance();
+    }
+
+    function getWeekKey(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const day = d.getDay() || 7;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() - day + 1);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      const fmt = (dt) => `${dt.getMonth() + 1}/${dt.getDate()}`;
+      return `${mon.getFullYear()} (${fmt(mon)}~${fmt(sun)})`;
+    }
+
+    function renderFinance() {
+      const total = state.finance.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+      const area = document.getElementById('financeSummaryArea');
+      let html = `<div class="summary-box"><span>累積總支出</span><span>$${total.toLocaleString()}</span></div>`;
+
+      if (currentFinanceMode === 'week' || currentFinanceMode === 'month') {
+        const groups = {};
+        state.finance.forEach(x => {
+          const key = currentFinanceMode === 'month' ? x.date.slice(0, 7) : getWeekKey(x.date);
+          groups[key] = (groups[key] || 0) + (parseFloat(x.amount) || 0);
+        });
+        const keys = Object.keys(groups).sort().reverse();
+        if (keys.length > 0) {
+          html += `<div class="chart-box" style="margin-top:8px;">` +
+            keys.map(k => `<div class="group-row"><span>${k}</span><strong>$${groups[k].toLocaleString()}</strong></div>`).join('') +
+            `</div>`;
+        }
+      }
+      area.innerHTML = html;
 
       document.getElementById('financeList').innerHTML = state.finance.map((x, i) =>
         `<tr><td>${x.date}</td><td>${x.item}</td><td>$${x.amount}</td><td><button class="del-btn" onclick="delItem('finance',${i})">✕</button></td></tr>`
       ).join('');
+    }
 
-      document.getElementById('ideaList').innerHTML = state.ideas.map((x, i) =>
-        `<div class="list-item"><button class="del-btn" onclick="delItem('ideas',${i})">✕</button><div class="list-meta">${x.date} · ${x.place || '未填地點'} · ${x.people || '未填人物'}</div><div>${x.text}</div></div>`
-      ).join('');
+    // 隨手記與關鍵字搜尋
+    function renderIdeas() {
+      const kw = (document.getElementById('ideaSearch').value || '').trim().toLowerCase();
+      const filtered = state.ideas
+        .map((x, idx) => ({ ...x, idx }))
+        .filter(x => !kw || `${x.date} ${x.place} ${x.people} ${x.text}`.toLowerCase().includes(kw));
 
-      document.getElementById('quoteList').innerHTML = state.quotes.map((x, i) =>
-        `<div class="list-item"><button class="del-btn" onclick="delItem('quotes',${i})">✕</button><div class="list-meta">《${x.source || '未填出處'}》</div><div>${x.text}</div></div>`
-      ).join('');
+      document.getElementById('ideaList').innerHTML = filtered.length === 0
+        ? `<div class="chart-empty">${kw ? '找不到符合的隨手記' : '尚無隨手記'}</div>`
+        : filtered.map(x =>
+            `<div class="list-item"><button class="del-btn" onclick="delItem('ideas',${x.idx})">✕</button><div class="list-meta">${x.date} · ${x.place || '未填地點'} · ${x.people || '未填人物'}</div><div>${x.text}</div></div>`
+          ).join('');
+    }
+
+    // 精彩摘錄與關鍵字搜尋
+    function renderQuotes() {
+      const kw = (document.getElementById('quoteSearch').value || '').trim().toLowerCase();
+      const filtered = state.quotes
+        .map((x, idx) => ({ ...x, idx }))
+        .filter(x => !kw || `${x.source} ${x.text}`.toLowerCase().includes(kw));
+
+      document.getElementById('quoteList').innerHTML = filtered.length === 0
+        ? `<div class="chart-empty">${kw ? '找不到符合的摘錄' : '尚無精彩摘錄'}</div>`
+        : filtered.map(x =>
+            `<div class="list-item"><button class="del-btn" onclick="delItem('quotes',${x.idx})">✕</button><div class="list-meta">《${x.source || '未填出處'}》</div><div>${x.text}</div></div>`
+          ).join('');
+    }
+
+    function renderAll() {
+      renderHealth();
+      renderFinance();
+      renderIdeas();
+      renderQuotes();
     }
 
     function delItem(key, idx) {
@@ -668,7 +898,11 @@
       state.health.unshift({ date, item, value });
       document.getElementById('hValue').value = '';
       save();
-      renderAll();
+      currentHealthTab = item;
+      document.querySelectorAll('#healthTabs .tab-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent === item);
+      });
+      renderHealth();
     }
 
     function addFinance() {
@@ -680,7 +914,7 @@
       document.getElementById('fItem').value = '';
       document.getElementById('fAmount').value = '';
       save();
-      renderAll();
+      renderFinance();
     }
 
     function addIdea() {
@@ -694,7 +928,7 @@
       document.getElementById('iPeople').value = '';
       document.getElementById('iText').value = '';
       save();
-      renderAll();
+      renderIdeas();
     }
 
     function addQuote() {
@@ -705,7 +939,7 @@
       document.getElementById('qSource').value = '';
       document.getElementById('qText').value = '';
       save();
-      renderAll();
+      renderQuotes();
     }
 
     // 匯出與匯入備份
